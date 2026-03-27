@@ -1,0 +1,94 @@
+basePath: /
+definitions:
+  models.ErrorResponse:
+    properties:
+      code:
+        type: integer
+      error:
+        type: string
+      request_id:
+        description: ID запроса для трейсинга
+        type: string
+    type: object
+  models.ShortenRequest:
+    properties:
+      url:
+        description: 'валидация: обязательное поле и формат URL'
+        type: string
+    required:
+    - url
+    type: object
+  models.ShortenResponse:
+    properties:
+      code:
+        type: string
+      short_url:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: Сервис сокращения ссылок с поддержкой 100 RPS
+  title: URL Shortener API
+  version: "1.0"
+paths:
+  /{code}:
+    get:
+      description: Перенаправляет на оригинальный URL по короткому коду
+      parameters:
+      - description: Короткий код
+        in: path
+        name: code
+        required: true
+        type: string
+      produces:
+      - text/plain
+      responses:
+        "301":
+          description: Moved Permanently
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Перейти по короткой ссылке
+      tags:
+      - urls
+  /shorten:
+    post:
+      consumes:
+      - application/json
+      description: Принимает длинный URL и возвращает короткую ссылку
+      parameters:
+      - description: URL для сокращения
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.ShortenRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.ShortenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Сократить URL
+      tags:
+      - urls
+swagger: "2.0"

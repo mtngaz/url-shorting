@@ -1,0 +1,25 @@
+server:
+  port: 8080 # Порт подключение
+  read_timeout: 5s # время на чтение
+  write_timeout: 10s # время на запись
+  idle_timeout: 60s # время ожидания следующего запроса
+
+database:
+  host: localhost
+  port: 5433
+  user: postgres
+  password: postgres
+  dbname: urlshortener
+  ssl_mode: disable
+  max_open_conns: 25 # максимальное количество открытых соединений
+  max_idle_conns: 25 # максимальное количество idle соединений
+  conn_max_lidetime: 5m # время жизни соединения
+
+shortener:
+  base_url: "http://localhost:8080"
+  code_length: 6
+  max_retries: 3 # количество попыток при коллизии кодов
+
+rate_limit:
+  requests_per_second: 100  # лимит на 100 запросов в секунду
+  burst: 150                # допустимый всплеск
