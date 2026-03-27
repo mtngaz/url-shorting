@@ -7,7 +7,9 @@ import (
 	"url-shorting/internal/config"
 	"url-shorting/internal/models"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
 type MockURLRepository struct {
@@ -141,5 +143,29 @@ func TestURLService_ShortenURL(t *testing.T) {
 			wantErr:     true,
 			wantErrType: "failed to check code existence",
 		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockRepo := new(MockURLRepository)
+			tt.setupMock(mockRepo)
+
+			svc := NewURLService(mockRepo, cfg)
+			resp, err := svc.ShortenURL(context.Background(), tt.request)
+
+			if tt.wantErr {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), tt.wantErrType)
+				mockRepo.AssertExpectations(t)
+				return
+			}
+
+			require.NoError(t, err)
+			require.NotNil(t, resp)
+
+			assert.NotEmpty(t, resp.Code)
+			assert.Equal(t, cfg.Shortener.BaseURL+"/"+resp.Code, resp.ShortURL)
+			mockRepo.AssertExpectations(t)
+		})
 	}
 }

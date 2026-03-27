@@ -53,7 +53,7 @@ func (u *urlRepository) Exists(ctx context.Context, code string) (bool, error) {
 // GetByCode извлекает URL по короткому коду
 func (u *urlRepository) GetByCode(ctx context.Context, code string) (*models.URL, error) {
 	query := `
-		SELECT id, code, url, created_at
+		SELECT id, code, url, created_at, click_count
 		FROM urls
 		WHERE code = $1
 	`
@@ -64,6 +64,7 @@ func (u *urlRepository) GetByCode(ctx context.Context, code string) (*models.URL
 		&url.Code,
 		&url.URL,
 		&url.CreatedAt,
+		&url.ClickCount,
 	)
 
 	if err != nil {
@@ -103,12 +104,18 @@ func (u *urlRepository) Save(ctx context.Context, code string, url string) error
 // IncrementClickCount увеличивает счетчик переходов
 func (r *urlRepository) IncrementClickCount(ctx context.Context, code string) error {
 	query := `UPDATE urls SET click_count = click_count + 1 WHERE code = $1`
-	
-	_, err := r.pool.Exec(ctx, query, code)
+
+	res, err := r.pool.Exec(ctx, query, code)
 	if err != nil {
 		return fmt.Errorf("failed to increment click count: %w", err)
 	}
-	
+
+	// В pg Exec не возвращает ошибку при отсутствии строк, но тесты/контракт хотят ошибку.
+	rowsAffected := res.RowsAffected()
+	if rowsAffected == 0 {
+		return fmt.Errorf("code %s not found", code)
+	}
+
 	return nil
 }
 
